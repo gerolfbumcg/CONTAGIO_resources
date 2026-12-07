@@ -81,7 +81,9 @@
         "T4.1",
         "T4.2",
         "T4.3",
-        "T4.4"
+        "T4.6",
+        "T4.4",
+        "T4.5"
       ]
     },
     {
@@ -98,7 +100,9 @@
       },
       "status": "",
       "topics": [
+        "T5.4",
         "T5.1",
+        "T5.5",
         "T5.2",
         "T5.3"
       ]
@@ -207,7 +211,7 @@
       "status": "",
       "show": true,
       "icon": "people",
-      "url": null
+      "url": "https://doi.org/10.5281/zenodo.24570388"
     },
     "T2.1": {
       "slide4": {
@@ -233,7 +237,7 @@
       "status": "",
       "show": true,
       "icon": "dot",
-      "url": null
+      "url": "https://doi.org/10.5281/zenodo.23771306"
     },
     "T2.2": {
       "slide4": {
@@ -259,7 +263,7 @@
       "status": "",
       "show": true,
       "icon": "dot",
-      "url": null
+      "url": "https://doi.org/10.5281/zenodo.23964985"
     },
     "T2.3": {
       "slide4": {
@@ -403,7 +407,7 @@
       "status": "",
       "show": true,
       "icon": "vial",
-      "url": null
+      "url": "https://doi.org/10.5281/zenodo.23923466"
     },
     "T3.5": {
       "slide4": {
@@ -429,7 +433,7 @@
       "status": "",
       "show": true,
       "icon": "scales",
-      "url": null
+      "url": "https://doi.org/10.5281/zenodo.23930089"
     },
     "T4.1": {
       "slide4": {
@@ -455,7 +459,7 @@
       "status": "",
       "show": true,
       "icon": "cloud",
-      "url": null
+      "url": "https://doi.org/10.5281/zenodo.23808175"
     },
     "T4.2": {
       "slide4": {
@@ -503,7 +507,7 @@
       "status": "",
       "show": true,
       "icon": "brain",
-      "url": null
+      "url": "https://doi.org/10.5281/zenodo.23923466"
     },
     "T4.4": {
       "slide4": {
@@ -527,7 +531,7 @@
         "desc": ""
       },
       "status": "",
-      "show": true,
+      "show": false,
       "icon": "share",
       "url": null
     },
@@ -604,6 +608,78 @@
       "show": true,
       "icon": "dot",
       "url": null
+    },
+    "T4.5": {
+      "slide4": null,
+      "slide5": null,
+      "match": "New",
+      "note": "Added in the editor.",
+      "current": {
+        "title": "",
+        "desc": ""
+      },
+      "new": {
+        "title": "RECOMMENDATIONS FOR USE AND SHARING OF DATA AND SAMPLES",
+        "desc": ""
+      },
+      "status": "draft",
+      "show": true,
+      "icon": "dot",
+      "url": "https://doi.org/10.5281/zenodo.23930089"
+    },
+    "T4.6": {
+      "slide4": null,
+      "slide5": null,
+      "match": "New",
+      "note": "Added in the editor.",
+      "current": {
+        "title": "",
+        "desc": ""
+      },
+      "new": {
+        "title": "BIOMEDICAL DATA AND SAMPLE GOVERNANCE",
+        "desc": "Online course"
+      },
+      "status": "draft",
+      "show": true,
+      "icon": "dot",
+      "url": "https://doi.org/10.5281/zenodo.19854886"
+    },
+    "T5.4": {
+      "slide4": null,
+      "slide5": null,
+      "match": "New",
+      "note": "Added in the editor.",
+      "current": {
+        "title": "",
+        "desc": ""
+      },
+      "new": {
+        "title": "FAIR DATA SHARING AND FEDERATED ANALYSIS",
+        "desc": ""
+      },
+      "status": "draft",
+      "show": true,
+      "icon": "dot",
+      "url": "https://doi.org/10.5281/zenodo.20968617"
+    },
+    "T5.5": {
+      "slide4": null,
+      "slide5": null,
+      "match": "New",
+      "note": "Added in the editor.",
+      "current": {
+        "title": "",
+        "desc": ""
+      },
+      "new": {
+        "title": "EU GENOME-PHENOME ARCHIVE SUBMISSION GUIDE",
+        "desc": ""
+      },
+      "status": "draft",
+      "show": true,
+      "icon": "dot",
+      "url": "https://doi.org/10.5281/zenodo.20968617"
     }
   }
 }
