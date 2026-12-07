@@ -60,6 +60,18 @@ This writes `roadmap_static.html` in this folder (or pass another file name). Wi
 the page falls back to system fonts; everything else works offline. To get a PDF, open the page
 and use Print → Save as PDF.
 
+## Picture for Word / PowerPoint (SVG or PNG)
+
+In the editor, **Export SVG** downloads `roadmap.svg` and **Export PNG** downloads `roadmap.png`
+(5250 × 3300 px, 3× size), both with the current wording.
+
+- All text in these files is converted to vector shapes, so they look identical on every computer,
+  without needing the fonts. The text can no longer be edited in Word/PowerPoint.
+- Insert with **Insert → Pictures** (Office 2019 / Microsoft 365 for SVG; PNG works everywhere).
+  The SVG stays sharp at any size; in PowerPoint "Convert to Shape" also works.
+- The export needs an internet connection (it loads the font files and a small library from the
+  jsdelivr CDN). Shadows are drawn as gradients and the faint background dots are left out.
+
 ## Publishing
 
 The site is built by GitHub Actions (`.github/workflows/jekyll-gh-pages.yml`) on every push to

@@ -879,6 +879,232 @@ function drawItem(svg, item, x, y, w, L, stage) {
   });
 }
 
+/* ----- Export: SVG with all text as outlines, and PNG ----------------------
+   Word / PowerPoint do not have our web fonts and ignore SVG filters, so the
+   export converts every text to vector shapes (using the exact font files),
+   replaces blur shadows with gradients and writes plain colours.
+   ------------------------------------------------------------------------- */
+const EXPORT_CDN = {
+  opentype: 'https://cdn.jsdelivr.net/npm/opentype.js@1.3.4/dist/opentype.min.js',
+  fontSlug: { 'nunito': 'nunito', 'nunito sans': 'nunito-sans', 'roboto condensed': 'roboto-condensed' },
+  font: (slug, w) => `https://cdn.jsdelivr.net/npm/@fontsource/${slug}@5.1.0/files/${slug}-latin-${w}-normal.woff`,
+};
+let _opentypeP = null;
+const _fontCache = {};
+function loadOpentype() {
+  if (!_opentypeP) _opentypeP = new Promise((res, rej) => {
+    if (window.opentype) return res(window.opentype);
+    const sc = document.createElement('script');
+    sc.src = EXPORT_CDN.opentype;
+    sc.onload = () => res(window.opentype);
+    sc.onerror = () => rej(new Error('could not load opentype.js (internet needed)'));
+    document.head.appendChild(sc);
+  });
+  return _opentypeP;
+}
+function loadFont(fam, weight) {
+  const key = fam + '|' + weight;
+  if (!_fontCache[key]) _fontCache[key] = (async () => {
+    const slug = EXPORT_CDN.fontSlug[fam];
+    if (!slug) throw new Error('no font file for ' + fam);
+    const ot = await loadOpentype();
+    const r = await fetch(EXPORT_CDN.font(slug, weight));
+    if (!r.ok) throw new Error(`font ${fam} ${weight}: HTTP ${r.status}`);
+    return ot.parse(await r.arrayBuffer());
+  })();
+  return _fontCache[key];
+}
+
+// Inherited text attributes (walks up from a <text>/<tspan>)
+function textAttr(node, name, dflt) {
+  for (let n = node; n && n.getAttribute; n = n.parentNode) {
+    const v = n.getAttribute(name);
+    if (v != null && v !== '') return v;
+  }
+  return dflt;
+}
+const famOf = n => textAttr(n, 'font-family', 'Nunito Sans').split(',')[0].replace(/['"]/g, '').trim().toLowerCase();
+
+// Arrow ↗ is not in the latin font subset: draw it as a small shape instead
+function arrowPath(x, y, size) {
+  const s = size, x0 = x + 0.08 * s, y0 = y - 0.06 * s, x1 = x + 0.62 * s, y1 = y - 0.6 * s, hw = 0.26 * s;
+  return `M${x0},${y0} L${x1},${y1} M${x1 - hw},${y1} L${x1},${y1} L${x1},${y1 + hw}`;
+}
+
+async function textToPaths(textEl) {
+  const NS_ = 'http://www.w3.org/2000/svg';
+  // Segments: plain text nodes (parent's style) and <tspan>s (own fill / weight / dx)
+  const segs = [];
+  textEl.childNodes.forEach(c => {
+    if (c.nodeType === 3 && c.data) segs.push({ node: textEl, str: c.data, dx: 0 });
+    else if (c.nodeName === 'tspan') segs.push({ node: c, str: c.textContent, dx: parseFloat(c.getAttribute('dx') || 0) });
+  });
+  const size = parseFloat(textAttr(textEl, 'font-size', 16));
+  const ls = parseFloat(textAttr(textEl, 'letter-spacing', 0)) || 0;
+  const anchor = textAttr(textEl, 'text-anchor', 'start');
+  // Lay out glyphs first to know the total width (for text-anchor="middle")
+  let x = 0;
+  for (const sg of segs) {
+    const font = await loadFont(famOf(sg.node), String(textAttr(sg.node, 'font-weight', 400)));
+    const scale = size / font.unitsPerEm;
+    x += sg.dx;
+    sg.items = [];
+    let prev = null;
+    for (const ch of sg.str) {
+      const g = font.charToGlyph(ch);
+      if (ch === '↗' || !g || g.index === 0) {
+        sg.items.push({ arrow: ch === '↗', x });
+        x += (ch === '↗' ? 0.7 : 0.5) * size + ls; prev = null; continue;
+      }
+      if (prev) x += font.getKerningValue(prev, g) * scale;
+      sg.items.push({ glyph: g, x });
+      x += g.advanceWidth * scale + ls;
+      prev = g;
+    }
+    sg.font = font;
+  }
+  const total = x - ls;
+  const x0 = parseFloat(textEl.getAttribute('x') || 0) - (anchor === 'middle' ? total / 2 : anchor === 'end' ? total : 0);
+  const y0 = parseFloat(textEl.getAttribute('y') || 0);
+  const g = document.createElementNS(NS_, 'g');
+  for (const sg of segs) {
+    const fill = textAttr(sg.node, 'fill', '#000');
+    let d = '', arrows = '';
+    for (const it of sg.items) {
+      if (it.glyph) d += it.glyph.getPath(x0 + it.x, y0, size).toPathData(2);
+      else if (it.arrow) arrows += arrowPath(x0 + it.x, y0, size);
+    }
+    if (d) {
+      const p = document.createElementNS(NS_, 'path');
+      p.setAttribute('d', d); p.setAttribute('fill', fill);
+      g.appendChild(p);
+    }
+    if (arrows) {
+      const p = document.createElementNS(NS_, 'path');
+      p.setAttribute('d', arrows); p.setAttribute('fill', 'none'); p.setAttribute('stroke', fill);
+      p.setAttribute('stroke-width', (0.1 * size).toFixed(2));
+      p.setAttribute('stroke-linecap', 'round'); p.setAttribute('stroke-linejoin', 'round');
+      g.appendChild(p);
+    }
+  }
+  const op = textEl.getAttribute('opacity');
+  if (op) g.setAttribute('opacity', op);
+  textEl.replaceWith(g);
+}
+
+// rgba()/transparent → plain colour + opacity attribute (older SVG readers, e.g. Office)
+function plainColours(root) {
+  root.querySelectorAll('*').forEach(n => {
+    for (const a of ['fill', 'stroke', 'stop-color', 'flood-color']) {
+      const v = n.getAttribute(a);
+      if (!v) continue;
+      if (v === 'transparent') { n.setAttribute(a, 'none'); continue; }
+      const m = v.match(/^rgba\(\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*,\s*([\d.]+)\s*\)$/);
+      if (m) {
+        n.setAttribute(a, `rgb(${m[1]},${m[2]},${m[3]})`);
+        const oa = a === 'stop-color' ? 'stop-opacity' : a === 'flood-color' ? 'flood-opacity' : a + '-opacity';
+        const prevOp = parseFloat(n.getAttribute(oa) || 1);
+        n.setAttribute(oa, +(prevOp * parseFloat(m[4])).toFixed(3));
+      }
+      const vm = v.match(/^var\([^,]+,\s*([^)]+)\)$/);
+      if (vm) n.setAttribute(a, vm[1].trim());
+    }
+  });
+}
+
+async function buildExportSvg() {
+  // Render the full roadmap without editor highlights, then restore the preview
+  const saved = { FOCUS, ZOOM_STAGE, FIT };
+  FOCUS = null; ZOOM_STAGE = null; FIT = false;
+  render();
+  const live = document.getElementById('diagram');
+  const svg = live.cloneNode(true);
+  ({ FOCUS, ZOOM_STAGE, FIT } = saved);
+  renderAndReport();
+
+  const NS_ = 'http://www.w3.org/2000/svg';
+  svg.removeAttribute('id'); svg.removeAttribute('style');
+  svg.setAttribute('xmlns', NS_);
+  const [, , W, H] = svg.getAttribute('viewBox').split(/\s+/).map(Number);
+  svg.setAttribute('width', W); svg.setAttribute('height', H);
+  const defs = svg.querySelector('defs');
+
+  // Background dot pattern: drop (not supported everywhere, hardly visible)
+  svg.querySelectorAll('[fill="url(#bgdots)"]').forEach(n => n.remove());
+  svg.querySelectorAll('pattern').forEach(n => n.remove());
+
+  // Ring drop shadows (blur filter) → soft radial gradient behind each ring
+  const mkGrad = (id, stops) => {
+    const gr = document.createElementNS(NS_, 'radialGradient');
+    gr.setAttribute('id', id);
+    stops.forEach(([o, op]) => {
+      const st = document.createElementNS(NS_, 'stop');
+      st.setAttribute('offset', o); st.setAttribute('stop-color', '#000'); st.setAttribute('stop-opacity', op);
+      gr.appendChild(st);
+    });
+    defs.appendChild(gr);
+  };
+  mkGrad('xRingShadow', [['0.80', 0.30], ['0.90', 0.14], ['1', 0]]);
+  mkGrad('xInnerEdge', [['0.94', 0.24], ['1', 0]]);
+  svg.querySelectorAll('[filter="url(#shRing)"]').forEach(c => {
+    const cx = +c.getAttribute('cx'), cy = +c.getAttribute('cy'), r = +c.getAttribute('r');
+    const sh = document.createElementNS(NS_, 'circle');
+    sh.setAttribute('cx', cx - 3); sh.setAttribute('cy', cy + 6); sh.setAttribute('r', r + 16);
+    sh.setAttribute('fill', 'url(#xRingShadow)');
+    c.parentNode.insertBefore(sh, c);
+    c.removeAttribute('filter');
+  });
+  svg.querySelectorAll('[filter="url(#blurIn)"]').forEach(c => {
+    const r = +c.getAttribute('r');
+    c.setAttribute('r', r + 3.5);
+    c.setAttribute('fill', 'url(#xInnerEdge)');
+    ['stroke', 'stroke-width', 'filter'].forEach(a => c.removeAttribute(a));
+  });
+  svg.querySelectorAll('filter').forEach(n => n.remove());
+  svg.querySelectorAll('[filter]').forEach(n => n.removeAttribute('filter'));
+
+  // Links, tooltips, classes and inline CSS are not needed in a picture
+  svg.querySelectorAll('title').forEach(n => n.remove());
+  svg.querySelectorAll('a').forEach(a => {
+    const g = document.createElementNS(NS_, 'g');
+    while (a.firstChild) g.appendChild(a.firstChild);
+    a.replaceWith(g);
+  });
+  svg.querySelectorAll('[class],[style]').forEach(n => { n.removeAttribute('class'); n.removeAttribute('style'); });
+  svg.querySelectorAll('rect[fill="transparent"]').forEach(n => n.remove());
+
+  plainColours(svg);
+
+  // All text → outlines (identical everywhere, no fonts needed)
+  for (const t of [...svg.querySelectorAll('text')]) await textToPaths(t);
+
+  const title = document.createElementNS(NS_, 'title');
+  title.textContent = TITLE;
+  svg.insertBefore(title, svg.firstChild);
+  const src = new XMLSerializer().serializeToString(svg);
+  return { svg: '<?xml version="1.0" encoding="UTF-8"?>\n' + src, W, H };
+}
+
+async function exportRoadmap(format) {
+  const { svg, W, H } = await buildExportSvg();
+  if (format === 'svg') return new Blob([svg], { type: 'image/svg+xml' });
+  // PNG: draw the outlined SVG at 3x size
+  const scale = 3;
+  const url = URL.createObjectURL(new Blob([svg], { type: 'image/svg+xml' }));
+  try {
+    const img = new Image();
+    img.src = url;
+    await img.decode();
+    const c = document.createElement('canvas');
+    c.width = Math.round(W * scale); c.height = Math.round(H * scale);
+    const ctx = c.getContext('2d');
+    ctx.drawImage(img, 0, 0, c.width, c.height);
+    return await new Promise(res => c.toBlob(res, 'image/png'));
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
 /* ----- Boot ---------------------------------------------------------------- */
 // Standalone: load wording.json. Inside the editor's preview iframe, the editor
 // also sends its unsaved data via postMessage, so changes show up immediately.
@@ -916,6 +1142,11 @@ window.addEventListener('message', e => {
     FIT = !!m.fit;
     applyWording(m.data);
     renderAndReport();
+  }
+  if (m && m.type === 'contagio-export') {
+    exportRoadmap(m.format)
+      .then(blob => e.source.postMessage({ type: 'contagio-exported', format: m.format, blob }, location.origin))
+      .catch(err => e.source.postMessage({ type: 'contagio-exported', format: m.format, error: err.message }, location.origin));
   }
 });
 
