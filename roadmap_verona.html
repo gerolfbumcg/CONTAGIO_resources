@@ -142,6 +142,7 @@ const LAYOUT = {
   H: 1100,
   headerH: 95,
   subtitleY: 130,
+  subtitleLH: 31,       // line distance of the 2-line subtitle (font-size 25)
   subtitleMaxChars: 110,
 
   // Stage circles
@@ -705,7 +706,7 @@ function render() {
   // ── Subtitle ──
   wrapLines(SUBTITLE, subtitleMaxChars).forEach((line, li) => {
     el('text', {
-      x: W / 2, y: subtitleY + li * 22,
+      x: W / 2, y: subtitleY + li * LAYOUT.subtitleLH,
       'font-family': fontFamily, 'font-size': 25, 'font-weight': 400,
       fill: '#2a3e54', 'text-anchor': 'middle'
     }, svg).textContent = line;
