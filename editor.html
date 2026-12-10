@@ -123,6 +123,9 @@
     width: 100%; border: 1.5px solid var(--line); border-radius: 8px; padding: 9px 11px; background: #fff; font-size: 15px;
   }
   .field textarea { min-height: 84px; resize: vertical; line-height: 1.45; }
+  .bold-btn { border: 1px solid var(--line); background: #fff; border-radius: 5px; padding: 0 8px; font-size: 13px; line-height: 1.5; }
+  .bold-btn:hover { border-color: var(--navy); }
+  .field label .id-chip { margin-right: auto; }
   .field input:focus, .field textarea:focus, select:focus { outline: none; border-color: var(--navy); box-shadow: 0 0 0 3px rgba(31,61,102,.12); }
   .field .placeholder-hint { font-size: 12px; color: var(--muted); margin-top: 4px; }
   .fit-warn { display: none; color: var(--warn); font-size: 13px; font-weight: 700; margin-top: 4px; }
@@ -255,11 +258,19 @@ const stageOf = tid => DATA.stages.find(s => s.topics.includes(tid));
 const stageById = id => DATA.stages.find(s => 'S' + s.stage === id);
 const stageColor = n => getComputedStyle(document.documentElement).getPropertyValue('--s' + n).trim();
 
-/* Slide order: S1, its topics, S2, its topics, ... (follows the board order) */
+/* Slide order: text above the figure, S1, its topics, S2, ..., text below the figure */
+const PAGE_SLIDES = { 'P-intro': 'Text above the figure', 'P-why': 'Text below the figure' };
 function order() {
-  const out = [];
+  const out = ['P-intro'];
   DATA.stages.forEach(s => { out.push('S' + s.stage); s.topics.forEach(t => out.push(t)); });
+  out.push('P-why');
   return out;
+}
+function pageData() {
+  DATA.page = DATA.page || {};
+  DATA.page.intro = DATA.page.intro || { title: '', text: '' };
+  DATA.page.why = DATA.page.why || { title: '', text: '', leadIn: '' };
+  return DATA.page;
 }
 
 /* ============================================================================
@@ -369,11 +380,13 @@ function schedulePreview() { clearTimeout(previewTimer); previewTimer = setTimeo
 function sendPreview() {
   const w = $('#pv').contentWindow;
   if (!w || !DATA) return;
-  const st = cur.startsWith('S') ? stageById(cur) : stageOf(cur);
+  const isPage = cur.startsWith('P-');
+  const st = isPage ? null : cur.startsWith('S') ? stageById(cur) : stageOf(cur);
   w.postMessage({
     type: 'contagio-wording', data: DATA, focus: cur,
     zoomStage: zoom === 'stage' && st ? st.stage : null,
-    fit: zoom === 'full',
+    fit: zoom === 'full' && !isPage,
+    showPage: isPage && view === 'slides',
   }, location.origin);
 }
 window.addEventListener('message', e => {
@@ -409,7 +422,9 @@ function renderProgress() {
 
 function renderNav() {
   const nav = $('#nav');
-  nav.innerHTML = DATA.stages.map(s => {
+  const pageBtn = id => `<div class="group"><button class="stage-btn ${cur === id ? 'active' : ''}" data-go="${id}">
+      <span class="sw" style="background:#8a9bb0"></span><span class="ttl">${PAGE_SLIDES[id]}</span></button></div>`;
+  nav.innerHTML = pageBtn('P-intro') + DATA.stages.map(s => {
     const sid = 'S' + s.stage;
     const head = `<button class="stage-btn ${cur === sid ? 'active' : ''}" data-go="${sid}">
         <span class="sw" style="background:var(--s${s.stage})"></span>
@@ -426,7 +441,7 @@ function renderNav() {
         </button>`;
     }).join('');
     return `<div class="group">${head}${items}<button class="add-mini" data-add="${s.stage}">+ Add topic</button></div>`;
-  }).join('');
+  }).join('') + pageBtn('P-why');
   nav.querySelectorAll('[data-go]').forEach(b => b.onclick = () => go(b.dataset.go));
   nav.querySelectorAll('[data-add]').forEach(b => b.onclick = () => addTopic(+b.dataset.add));
   const act = nav.querySelector('.active');
@@ -458,7 +473,9 @@ function renderSlide() {
       <span class="kbd"><kbd>PgUp</kbd>/<kbd>PgDn</kbd> anywhere, <kbd>&larr;</kbd>/<kbd>&rarr;</kbd> outside text fields</span>
     </div>`;
 
-  if (cur.startsWith('S')) {
+  if (cur.startsWith('P-')) {
+    renderPageSlide(el, navBar);
+  } else if (cur.startsWith('S')) {
     const s = stageById(cur);
     el.innerHTML = `<div class="slide-card">
         <div class="slide-head">
@@ -577,6 +594,65 @@ function renderSlide() {
   $('#prev').onclick = () => step(-1);
   $('#next').onclick = () => step(1);
   updateFitWarn();
+}
+
+/* Slides for the texts above / below the figure. **text** = bold. */
+function richField(id, label, value, opts = {}) {
+  const tag = opts.multi ? 'textarea' : 'input';
+  const val = opts.multi ? esc(value) : '';
+  return `<div class="field">
+      <label for="${id}">${label}${opts.chip || ''}
+        ${opts.multi ? `<small><button type="button" class="bold-btn" data-bold="${id}" title="Bold (Cmd/Ctrl+B)"><b>B</b></button></small>` : ''}</label>
+      ${opts.multi ? `<textarea id="${id}" class="rich" style="min-height:${opts.h || 84}px">${val}</textarea>`
+                   : `<input type="text" id="${id}" value="${esc(value)}">`}
+    </div>`;
+}
+
+function renderPageSlide(el, navBar) {
+  const pg = pageData();
+  const hint = `<div class="placeholder-hint" style="margin:-4px 0 14px">Put <b>**double asterisks**</b> around words to make them bold
+    (or select them and press <kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+<kbd>B</kbd>). These texts are shown on the web page only, not in the SVG/PNG exports.</div>`;
+  let body = '', bind = [];
+  if (cur === 'P-intro') {
+    body = richField('f-pt', 'Heading', pg.intro.title) + richField('f-px', 'Introduction', pg.intro.text, { multi: true, h: 110 });
+    bind = [['f-pt', v => pg.intro.title = v], ['f-px', v => pg.intro.text = v]];
+  } else {
+    body = richField('f-wt', 'Heading', pg.why.title)
+      + richField('f-wx', 'Paragraph', pg.why.text, { multi: true, h: 110 })
+      + richField('f-wl', 'Lead-in to the stage list', pg.why.leadIn, { multi: true, h: 64 })
+      + `<div class="field"><label>One bullet per stage <small>shown with the stage's colour and number</small></label></div>`
+      + DATA.stages.map(st => richField('f-ws' + st.stage, '', st.summary || '', {
+          multi: true, h: 70,
+          chip: `<span class="id-chip" style="background:var(--s${st.stage});font-size:15px;padding:0 8px">Stage ${st.stage}</span>`,
+        })).join('');
+    bind = [['f-wt', v => pg.why.title = v], ['f-wx', v => pg.why.text = v], ['f-wl', v => pg.why.leadIn = v]]
+      .concat(DATA.stages.map(st => ['f-ws' + st.stage, v => st.summary = v]));
+  }
+  el.innerHTML = `<div class="slide-card">
+      <div class="slide-head">
+        <span class="id-chip" style="background:#5d6f84">${cur === 'P-intro' ? 'Above' : 'Below'}</span>
+        <span class="stage-chip">${PAGE_SLIDES[cur]}</span>
+      </div>
+      ${hint}${body}${navBar}
+    </div>`;
+  bind.forEach(([id, set]) => { $('#' + id).oninput = e => { set(e.target.value); changed(); }; });
+  el.querySelectorAll('[data-bold]').forEach(b => b.onclick = () => makeBold($('#' + b.dataset.bold)));
+  el.querySelectorAll('textarea.rich').forEach(t => t.addEventListener('keydown', e => {
+    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'b') { e.preventDefault(); makeBold(t); }
+  }));
+}
+
+/* Wrap the selection in **…** (or remove it when already bold) and save */
+function makeBold(t) {
+  const a = t.selectionStart, b = t.selectionEnd, v = t.value;
+  if (a === b) { t.focus(); return; }
+  const sel = v.slice(a, b);
+  let nv, na, nb;
+  if (/^\*\*[\s\S]*\*\*$/.test(sel)) { nv = v.slice(0, a) + sel.slice(2, -2) + v.slice(b); na = a; nb = b - 4; }
+  else if (v.slice(a - 2, a) === '**' && v.slice(b, b + 2) === '**') { nv = v.slice(0, a - 2) + sel + v.slice(b + 2); na = a - 2; nb = b - 2; }
+  else { nv = v.slice(0, a) + '**' + sel + '**' + v.slice(b); na = a + 2; nb = b + 2; }
+  t.value = nv; t.focus(); t.setSelectionRange(na, nb);
+  t.dispatchEvent(new Event('input'));
 }
 
 function bindSeg(obj) {

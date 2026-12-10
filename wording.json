@@ -1,5 +1,5 @@
 {
-  "_about": "Content for roadmap_verona.html. Edit with the wording editor (python3 wording_server.py), not by hand. Shown text = 'new' if filled in, otherwise 'current'. Topic IDs (T<stage>.<n>) are permanent; a stage's 'topics' list sets which topics it shows and in which order.",
+  "_about": "Content for roadmap_verona.html. Edit with the wording editor (python3 wording_server.py), not by hand. Shown text = 'new' if filled in, otherwise 'current'. Topic IDs (T<stage>.<n>) are permanent; a stage's 'topics' list sets which topics it shows and in which order. 'page' holds the texts above (intro) and below (why) the figure; each stage's 'summary' is its bullet below the figure. In these page texts, **text** is shown in bold.",
   "title": "CONTAGIO: A 5-Stage Roadmap for Rapid Epidemic Response",
   "subtitle": "A modular workflow to transition research groups from ‘inter-epidemic’ quiet periods to active, coordinated outbreak response units, bridging the gap for immediate data and sample availability.",
   "stages": [
@@ -21,7 +21,8 @@
         "T1.2",
         "T1.3",
         "T1.4"
-      ]
+      ],
+      "summary": "By establishing **collaborative networks and access to standardized protocols (Stage 1)** during quiet periods, the initiative ensures that scientists can immediately transition into active units when a crisis emerges."
     },
     {
       "stage": 2,
@@ -42,7 +43,8 @@
         "T2.2",
         "T2.3",
         "T2.4"
-      ]
+      ],
+      "summary": "The framework simplifies complex **legal and ethical hurdles (Stage 2)** through the provision of ready-to-use templates for consent and institutional approvals."
     },
     {
       "stage": 3,
@@ -62,7 +64,8 @@
         "T3.2",
         "T3.4",
         "T3.3"
-      ]
+      ],
+      "summary": "Furthermore, the resources provide essential infrastructure for **standardised data collection (Stage 3)**, including **pre-configured electronic forms and protocols** for biological sampling."
     },
     {
       "stage": 4,
@@ -84,7 +87,8 @@
         "T4.6",
         "T4.4",
         "T4.5"
-      ]
+      ],
+      "summary": "Central to the project is a **robust governance system (Stage 4)** that facilitates the secure sharing of information and specimens across international borders."
     },
     {
       "stage": 5,
@@ -105,7 +109,8 @@
         "T5.5",
         "T5.2",
         "T5.3"
-      ]
+      ],
+      "summary": "Ultimately, these integrated modules aim to produce **high-quality, interoperable data (Stage 5)** to inform public health priorities in real time."
     }
   ],
   "topics": {
@@ -680,6 +685,17 @@
       "show": true,
       "icon": "dot",
       "url": "https://doi.org/10.5281/zenodo.20968617"
+    }
+  },
+  "page": {
+    "intro": {
+      "title": "CONTAGIO Resources & Tools for Global Preparedness",
+      "text": "The **CONTAGIO 5-Stage Roadmap for Rapid Epidemic Response** platform serves as a comprehensive toolkit designed to **accelerate global research responses** during infectious disease outbreaks."
+    },
+    "why": {
+      "title": "Why It Matters",
+      "text": "By creating coordination mechanisms during \"inter-epidemic\" (quiet) periods, CONTAGIO ensures that global research networks are pre-prepared to provide vital data on disease transmission, risk factors, and outcomes as soon as an outbreak begins.",
+      "leadIn": "To use the **CONTAGIO RESOURCES** effectively to respond to an outbreak, this interactive platform guides users through five critical stages of response:"
     }
   }
 }
