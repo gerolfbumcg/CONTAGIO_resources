@@ -1189,7 +1189,9 @@ async function exportRoadmap(format) {
 // Standalone: load wording.json. Inside the editor's preview iframe, the editor
 // also sends its unsaved data via postMessage, so changes show up immediately.
 let gotLiveData = false;
-const inEditor = window.parent !== window;
+// Only the editor's own preview counts as "in the editor" (it loads this page with ?editor=1).
+// Any other iframe, e.g. a website embedding the roadmap, gets the full page with all texts.
+const inEditor = window.parent !== window && new URLSearchParams(location.search).has('editor');
 if (inEditor) {
   document.querySelector('.legend').style.display = 'none';
   document.querySelector('.diagram-wrap').style.padding = '0';
