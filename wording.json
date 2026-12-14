@@ -104,8 +104,8 @@
       },
       "status": "",
       "topics": [
-        "T5.4",
         "T5.1",
+        "T5.4",
         "T5.5",
         "T5.2",
         "T5.3"
@@ -612,7 +612,7 @@
       "status": "",
       "show": true,
       "icon": "dot",
-      "url": null
+      "url": "https://doi.org/10.5281/zenodo.24687127"
     },
     "T4.5": {
       "slide4": null,
@@ -661,7 +661,7 @@
       },
       "new": {
         "title": "FAIR DATA SHARING AND FEDERATED ANALYSIS",
-        "desc": ""
+        "desc": "Instructions for uploading clinical-epidemiological data to the EGA"
       },
       "status": "draft",
       "show": true,
@@ -679,12 +679,12 @@
       },
       "new": {
         "title": "EU GENOME-PHENOME ARCHIVE SUBMISSION GUIDE",
-        "desc": ""
+        "desc": "Resources and processes for FAIR Data Sharing of Infectious Disease Cohort data"
       },
       "status": "draft",
       "show": true,
       "icon": "dot",
-      "url": "https://doi.org/10.5281/zenodo.20968617"
+      "url": "https://doi.org/10.5281/zenodo.17339085"
     }
   },
   "page": {
