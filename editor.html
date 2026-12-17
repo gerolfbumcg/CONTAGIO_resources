@@ -553,9 +553,12 @@ function renderSlide() {
           <input type="text" id="f-a" value="${esc(t.new.title)}" placeholder="${esc(t.current.title)}">
         </div>
         <div class="field">
-          <label for="f-b">New description <small id="dlen">${esc((t.new.desc || '').length)} characters · max. 6 lines on the card</small></label>
+          <label for="f-b">New description
+            <small><span id="dlen">${esc((t.new.desc || '').length)} characters · max. 6 lines on the card</span>
+              <button type="button" class="bold-btn" id="bold-desc" title="Bold (Cmd/Ctrl+B)"><b>B</b></button></small></label>
           <textarea id="f-b" placeholder="${esc(t.current.desc)}">${esc(t.new.desc)}</textarea>
-          <div class="placeholder-hint">Empty fields keep the text that is now on the page (shown greyed out).</div>
+          <div class="placeholder-hint">Empty fields keep the text that is now on the page (shown greyed out).
+            Put <b>**double asterisks**</b> around words for bold, or select them and press <kbd>Cmd</kbd>/<kbd>Ctrl</kbd>+<kbd>B</kbd>.</div>
           <div class="fit-warn" id="fit">Too long: this card's text is cut off on the page. Shorten the title or description.</div>
         </div>
         <div class="row">
@@ -579,6 +582,10 @@ function renderSlide() {
     bindSeg(t);
     $('#f-a').oninput = e => { t.new.title = e.target.value; e.target.previousElementSibling.querySelector('small').textContent = `${e.target.value.length} characters · max. 3 lines on the card`; changed(); };
     $('#f-b').oninput = e => { t.new.desc = e.target.value; $('#dlen').textContent = `${e.target.value.length} characters · max. 6 lines on the card`; changed(); };
+    $('#bold-desc').onclick = () => makeBold($('#f-b'));
+    $('#f-b').addEventListener('keydown', e => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'b') { e.preventDefault(); makeBold(e.target); }
+    });
     $('#f-url').oninput = e => { t.url = e.target.value.trim() || null; changed(); };
     $('#f-icon').onchange = e => { t.icon = e.target.value; changed(); };
     $('#f-show').onchange = e => { t.show = e.target.checked; changed({ rerender: true }); };
@@ -726,7 +733,7 @@ function renderBoard() {
               <button class="eye" data-eye="${tid}" title="${t.show ? 'Hide from page' : 'Show on page'}">${t.show ? '&#128065;' : '&#8856;'}</button>
               <button class="edit" data-edit="${tid}" title="Edit wording">&#9998;</button></div>
             <div class="ct">${esc(pick(t.new.title, t.current.title))}</div>
-            <div class="cd">${esc(pick(t.new.desc, t.current.desc))}</div>
+            <div class="cd">${esc(pick(t.new.desc, t.current.desc).replace(/\*\*/g, ''))}</div>
           </div>`;
       }).join('')}<button class="add-btn" data-add="${s.stage}">+ Add topic</button></div>
     </div>`).join('');

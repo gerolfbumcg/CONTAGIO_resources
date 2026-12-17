@@ -30,6 +30,8 @@ This opens http://127.0.0.1:8765/editor.html:
 - **Slides view:** one slide per stage title and per topic (IDs `T1.1` … `T5.3`). Each shows the
   reference texts from the slides next to fields for the new wording, plus status
   (To do / Draft / Final), link, icon and "Show on page". Navigate with PgUp/PgDn.
+- **Bold:** in descriptions (and the texts above/below the figure) put `**double asterisks**` around
+  words, or select them and press Cmd/Ctrl+B.
 - **Text above / below the figure:** the first and last slides hold the page introduction and the
   "Why It Matters" section with one bullet per stage. Put `**double asterisks**` around words for
   bold (or select them and press Cmd/Ctrl+B).

@@ -273,10 +273,52 @@ function wrapMeasured(text, font, maxW, letterSpacing = 0) {
   return lines;
 }
 
+/* Card descriptions may contain **bold** parts. Split into words, each made of
+   runs { text, bold } (punctuation right after a bold part stays attached),
+   measure every run in its own weight, and wrap by the real width.
+   Returns lines as arrays of runs; adjacent runs of the same weight are merged. */
+function wrapRich(text, fontNormal, fontBold, maxW) {
+  const words = [];                       // [[{text,bold}, ...], ...]
+  let joinNext = false;
+  String(text || '').split(/(\*\*[^*]+?\*\*)/).forEach(part => {
+    if (!part) return;
+    const bold = /^\*\*[^*]+\*\*$/.test(part);
+    const body = bold ? part.slice(2, -2) : part;
+    const pieces = body.split(/(\s+)/);
+    pieces.forEach((pc, i) => {
+      if (!pc) return;
+      if (/^\s+$/.test(pc)) { joinNext = false; return; }
+      if (joinNext && words.length) words[words.length - 1].push({ text: pc, bold });
+      else words.push([{ text: pc, bold }]);
+      joinNext = true;
+    });
+    if (/\s$/.test(body)) joinNext = false;
+  });
+  const runW = r => { _measureCtx.font = r.bold ? fontBold : fontNormal; return _measureCtx.measureText(r.text).width; };
+  _measureCtx.font = fontNormal;
+  const spaceW = _measureCtx.measureText(' ').width;
+  const lines = [];
+  let cur = [], curW = 0;
+  for (const wd of words) {
+    const w = wd.reduce((a, r) => a + runW(r), 0);
+    if (cur.length && curW + spaceW + w > maxW) { lines.push(cur); cur = []; curW = 0; }
+    if (cur.length) { cur.push({ text: ' ', bold: wd[0].bold && cur[cur.length - 1].bold }); curW += spaceW; }
+    wd.forEach(r => cur.push({ ...r }));
+    curW += w;
+  }
+  if (cur.length) lines.push(cur);
+  return lines.map(runs => runs.reduce((out, r) => {
+    const last = out[out.length - 1];
+    if (last && last.bold === r.bold) last.text += r.text; else out.push({ ...r });
+    return out;
+  }, []));
+}
+
 const CARD = {
   iconSize: 44, textDX: 62,              // text starts 62px right of the card's left edge
   titleFont: "800 16px Nunito, sans-serif", titleLS: 0.3, titleLH: 19, titleMax: 3,
-  descFont: "400 14px 'Nunito Sans', sans-serif", descLH: 17.5, descMax: 6,
+  descFont: "400 14px 'Nunito Sans', sans-serif", descBoldFont: "700 14px 'Nunito Sans', sans-serif",
+  descLH: 17.5, descMax: 6,
   minH: 84,
 };
 
@@ -287,7 +329,7 @@ function layoutItem(item, w) {
   const linked = !!(item.url && item.url.trim());
   const title = linked && item.title ? item.title + LINK_ARROW : item.title;
   const tAll = wrapMeasured(title, CARD.titleFont, linked ? textW - 5 : textW, CARD.titleLS);
-  const dAll = wrapMeasured(item.desc, CARD.descFont, textW);
+  const dAll = wrapRich(item.desc, CARD.descFont, CARD.descBoldFont, textW);
   const titleLines = tAll.slice(0, CARD.titleMax);
   const descLines = dAll.slice(0, CARD.descMax);
   const h = Math.max(CARD.minH,
@@ -952,9 +994,13 @@ function drawItem(svg, item, x, y, w, L, stage) {
     ty += CARD.titleLH;
   });
   ty += 4;
-  L.descLines.forEach(line => {
-    el('text', { x: textX, y: ty, 'font-family': 'Nunito Sans, sans-serif', 'font-size': 14,
-      'font-weight': 400, fill: '#33485e' }, a).textContent = line;
+  L.descLines.forEach(runs => {
+    const t = el('text', { x: textX, y: ty, 'font-family': 'Nunito Sans, sans-serif', 'font-size': 14,
+      'font-weight': 400, fill: '#33485e' }, a);
+    runs.forEach(r => {
+      if (r.bold) el('tspan', { 'font-weight': 700, fill: '#1f3347' }, t).textContent = r.text;
+      else t.appendChild(document.createTextNode(r.text));
+    });
     ty += CARD.descLH;
   });
 }
@@ -1261,7 +1307,7 @@ if (embedded) {
 if (inEditor) window.parent.postMessage({ type: 'contagio-ready' }, location.origin);
 
 // Text is wrapped by measuring it, so render again once the web fonts have loaded
-Promise.all(["800 16px Nunito", "400 14px 'Nunito Sans'", "700 20px 'Roboto Condensed'"].map(f => document.fonts.load(f)))
+Promise.all(["800 16px Nunito", "400 14px 'Nunito Sans'", "700 14px 'Nunito Sans'", "700 20px 'Roboto Condensed'"].map(f => document.fonts.load(f)))
   .then(() => document.fonts.ready)
   .then(() => { if (STAGES.length) renderAndReport(); });
 </script>
